@@ -1,0 +1,19 @@
+{
+  "name": "postmark-keepalive",
+  "version": "1.0.0",
+  "description": "Sends one keepalive email per week over SMTP",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "send-now": "node src/send-once.js",
+    "test": "node --test"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "packageManager": "pnpm@10.28.2",
+  "dependencies": {
+    "nodemailer": "^9.0.5"
+  }
+}
