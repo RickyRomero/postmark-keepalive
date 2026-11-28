@@ -1,10 +1,37 @@
+import { readFileSync } from 'node:fs';
 import { ConfigError } from './config-error.js';
 
 const missing = [];
 
-function required(name) {
+function isBlank(value) {
+  return value === undefined || value.trim() === '';
+}
+
+/**
+ * Reads NAME from the environment, or from the file named by NAME_FILE
+ * (e.g. a Docker secret at /run/secrets/NAME). Returns undefined when neither
+ * is set, and null when an error has already been reported.
+ */
+function read(name) {
   const value = process.env[name];
-  if (value === undefined || value.trim() === '') {
+  const file = process.env[`${name}_FILE`];
+  if (isBlank(file)) return value;
+  if (!isBlank(value)) {
+    missing.push(`${name} (set either ${name} or ${name}_FILE, not both)`);
+    return null;
+  }
+  try {
+    return readFileSync(file.trim(), 'utf8');
+  } catch (error) {
+    missing.push(`${name}_FILE (cannot read "${file.trim()}": ${error.code ?? error.message})`);
+    return null;
+  }
+}
+
+function required(name) {
+  const value = read(name);
+  if (value === null) return '';
+  if (isBlank(value)) {
     missing.push(name);
     return '';
   }
@@ -12,8 +39,8 @@ function required(name) {
 }
 
 function optional(name, fallback) {
-  const value = process.env[name];
-  return value === undefined || value.trim() === '' ? fallback : value.trim();
+  const value = read(name);
+  return value === null || isBlank(value) ? fallback : value.trim();
 }
 
 function integer(name, fallback, { min, max }) {
